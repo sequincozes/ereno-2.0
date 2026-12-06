@@ -9,14 +9,14 @@ export default function Login() {
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
 
-  // Without Firebase (local mode) or once signed in, go straight to the wizard.
-  if (!ctx?.authEnabled || ctx.user) return <Navigate to="/ied" replace />;
+  // Without Firebase (local mode) or once signed in, go straight to the editor.
+  if (!ctx?.authEnabled || ctx.user) return <Navigate to="/new" replace />;
 
   const handleGoogleLogin = async () => {
     if (!auth) return;
     try {
       await signInWithPopup(auth, new GoogleAuthProvider());
-      navigate('/ied');
+      navigate('/new');
     } catch (e) {
       console.error(e);
       setError('Sign-in failed. Close any blocked pop-up and try again.');
@@ -24,21 +24,18 @@ export default function Login() {
   };
 
   return (
-    <main className="grid min-h-screen place-items-center px-4">
-      <div className="w-full max-w-sm">
-        <div className="plate px-6 py-6">
-          <span className="eng block text-[34px] font-bold leading-none tracking-[0.14em]">ERENO 2.0</span>
-          <span className="eng mt-2 block text-[12px] font-medium tracking-[0.16em] text-engrave-dim">
-            IEC 61850 GOOSE · SV dataset generator
-          </span>
-        </div>
-        <div className="rounded-b-[3px] border border-t-0 border-line bg-sheet px-6 py-6">
-          <p className="text-[15px] text-ink-2">Sign in to configure datasets, follow your runs and keep presets.</p>
-          <button type="button" onClick={handleGoogleLogin} className="btn btn-primary mt-5 w-full min-h-10">
-            Sign in with Google
-          </button>
-          {error && <p role="alert" className="mt-3 text-sm font-medium text-attack-deep">{error}</p>}
-        </div>
+    <main className="grid min-h-screen place-items-center bg-subtle px-4">
+      <div className="card w-full max-w-sm p-7">
+        <p className="flex items-baseline gap-1.5">
+          <span className="text-[22px] font-semibold tracking-[-0.015em]">ERENO</span>
+          <span className="text-[22px] text-faint">2.0</span>
+        </p>
+        <p className="mt-1 text-[13px] text-muted">Synthetic IEC 61850 GOOSE and SV datasets with labelled attacks.</p>
+        <p className="mt-6 text-[14px] text-ink-2">Sign in to configure runs, follow them and keep presets.</p>
+        <button type="button" onClick={handleGoogleLogin} className="btn btn-primary mt-4 h-10 w-full">
+          Sign in with Google
+        </button>
+        {error && <p role="alert" className="mt-3 text-[13px] font-medium text-attack">{error}</p>}
       </div>
     </main>
   );

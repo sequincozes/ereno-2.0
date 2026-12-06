@@ -1,6 +1,7 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, ApiError } from '../services/api';
 import { draftFromCatalog, normalizeDraft } from '../run/runDraft';
+import { draftIssues, mergeIssues } from '../run/issues';
 import type { Catalog, FieldError, RunDraft } from '../types/run';
 
 // Holds the run being configured across the wizard steps, plus the backend
@@ -20,7 +21,9 @@ type RunDraftContextValue = {
   /** Field errors from the last POST /api/runs, keyed by spec path. */
   errors: FieldError[];
   setErrors: (e: FieldError[]) => void;
-  /** IED shown by the IED and GOOSE steps; falls back to the first IED. */
+  /** Live checks on the draft plus the errors of the last submit: what the editor marks and counts. */
+  issues: FieldError[];
+  /** IED being edited (IED and GOOSE sections) and highlighted in the run plan; falls back to the first IED. */
   selectedIed: string;
   selectIed: (key: string) => void;
 };
@@ -63,13 +66,15 @@ export const RunDraftProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(draft)); } catch { /* storage unavailable */ }
   }, [draft]);
 
+  const issues = useMemo(() => mergeIssues(draftIssues(draft), errors), [draft, errors]);
+
   const update = useCallback((fn: (d: RunDraft) => RunDraft) => setDraft(d => fn(d)), []);
   const replace = useCallback((d: RunDraft) => { setDraft(d); setErrors([]); }, []);
   const reset = useCallback(() => { setDraft(draftFromCatalog(catalog)); setErrors([]); }, [catalog]);
 
   return (
     <RunDraftContext.Provider value={{
-      catalog, catalogError, reloadCatalog: fetchCatalog, draft, update, replace, reset, errors, setErrors,
+      catalog, catalogError, reloadCatalog: fetchCatalog, draft, update, replace, reset, errors, setErrors, issues,
       selectedIed, selectIed,
     }}>
       {children}

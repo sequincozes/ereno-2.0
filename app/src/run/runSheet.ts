@@ -64,3 +64,27 @@ export function planRun(draft: RunDraft): RunSheetPlan {
     attackSegments: lanes.reduce((s, l) => s + l.segments.filter(x => x.kind === 'attack').length, 0),
   };
 }
+
+export interface ClassBalance {
+  benign: number;
+  attack: number;
+  /** Class labels the dataset will hold: normal/attack when binary, else normal plus one per attack type. */
+  classes: string[];
+}
+
+/** Benign against attack rows of a plan, and the class labels they produce. */
+export function classBalance(draft: RunDraft, plan: RunSheetPlan = planRun(draft)): ClassBalance {
+  let benign = 0;
+  let attack = 0;
+  const types = new Set<string>();
+  for (const lane of plan.lanes) {
+    for (const s of lane.segments) {
+      if (s.kind === 'benign') benign += s.messages;
+      else { attack += s.messages; types.add(s.label.replace(/ /g, '_')); }
+    }
+  }
+  const classes = draft.datasetStructure.binaryClassification
+    ? (attack > 0 ? ['normal', 'attack'] : ['normal'])
+    : [...(benign > 0 ? ['normal'] : []), ...types];
+  return { benign, attack, classes };
+}

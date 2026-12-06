@@ -10,7 +10,7 @@ import type { RunDetail } from '../../types/run';
 import RunStateBadge from './RunStateBadge';
 import StepMeter from './StepMeter';
 import { formatTime } from '../../run/format';
-import { SegmentLanes, SegmentTable } from '../../components/common/RunPlan';
+import { BalanceBar, LaneLegend, PlanHeading, SegmentLanes, SegmentTable, Topology } from '../../components/common/RunPlan';
 
 const STEP_LABEL: Record<string, string> = {
   create_benign: 'Generating benign traffic',
@@ -74,7 +74,7 @@ export default function RunDetailPage() {
   const outputs = (detail?.files ?? []).filter(f => f.path.startsWith('output/'));
   const others = (detail?.files ?? []).filter(f => !f.path.startsWith('output/') && !f.path.startsWith('steps/'));
   const spec = detail?.spec;
-  // The run's own spec drawn with the same plates as the wizard's run sheet.
+  // The run's own spec drawn with the same plan as the editor.
   const planned = spec ? draftFromSpec(spec, catalog) : null;
 
   const rerun = async () => {
@@ -107,32 +107,34 @@ export default function RunDetailPage() {
 
   const download = (path: string) => api.download(id, path).catch(e => setError(e.message));
 
+  const meta: [string, string][] = run ? [
+    ['Seed', String(run.randomSeed ?? '—')],
+    ['Format', spec?.output?.format?.toUpperCase() ?? '—'],
+    ['Created', formatTime(run.createdAt)],
+    ...(run.finishedAt ? [['Finished', formatTime(run.finishedAt)] as [string, string]] : []),
+  ] : [];
+
   return (
     <AppShell>
-      <main className="flex flex-col gap-5 px-4 py-6 sm:px-8 lg:px-10 lg:py-8">
-        <Link to="/runs" className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-ink-2 hover:text-benign">
-          <IconBack className="h-4 w-4" aria-hidden /> All runs
+      <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 sm:px-8">
+        <Link to="/runs" className="inline-flex w-fit items-center gap-1.5 text-[13px] text-muted hover:text-ink">
+          <IconBack className="h-3.5 w-3.5" aria-hidden /> All runs
         </Link>
         {error && <Callout tone="error">{error}</Callout>}
-        {!detail && !error && <p className="text-sm text-muted">Loading the run…</p>}
+        {!detail && !error && <p className="text-[13px] text-muted">Loading the run…</p>}
         {run && (
           <>
             <header className="flex flex-wrap items-start justify-between gap-4">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-3">
-                  <h1 className="eng text-[30px] font-bold leading-tight tracking-[0.06em]">{run.name || 'Untitled run'}</h1>
+                  <h1 className="text-[22px] font-semibold tracking-[-0.015em]">{run.name || 'Untitled run'}</h1>
                   <RunStateBadge state={run.state} />
                 </div>
-                <span className="plate figures mt-2 inline-block px-2 py-0.5 text-[12.5px]" title="Run id">{run.id}</span>
-                <dl className="mt-2 flex flex-wrap gap-x-7 gap-y-2">
-                  {([
-                    ['Seed', String(run.randomSeed ?? '—')],
-                    ['Format', spec?.output?.format?.toUpperCase() ?? '—'],
-                    ['Created', formatTime(run.createdAt)],
-                    ...(run.finishedAt ? [['Finished', formatTime(run.finishedAt)]] : []),
-                  ] as [string, string][]).map(([k, v]) => (
+                <p className="figures mt-1 text-[12px] text-faint" title="Run id">{run.id}</p>
+                <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2">
+                  {meta.map(([k, v]) => (
                     <div key={k}>
-                      <dt className="eng text-[11px] font-medium tracking-[0.12em] text-muted">{k}</dt>
+                      <dt className="text-[11.5px] text-muted">{k}</dt>
                       <dd className="figures text-[13px]">{v}</dd>
                     </div>
                   ))}
@@ -141,84 +143,94 @@ export default function RunDetailPage() {
               <div className="flex flex-wrap gap-2">
                 {!active && detail?.spec && (
                   <>
-                    <button type="button" className="btn btn-ghost" onClick={() => { replace(draftFromSpec(detail.spec!, catalog)); navigate('/ied'); }}>
+                    <button type="button" className="btn" onClick={() => { replace(draftFromSpec(detail.spec!, catalog)); navigate('/new'); }}>
                       Edit as new
                     </button>
-                    <button type="button" className="btn btn-ghost" disabled={busy} onClick={rerun}>Run again</button>
+                    <button type="button" className="btn" disabled={busy} onClick={rerun}>Run again</button>
                   </>
                 )}
-                <button type="button" className="btn btn-danger ml-2" disabled={busy} onClick={remove}>
+                <button type="button" className="btn btn-danger" disabled={busy} onClick={remove}>
                   {active ? 'Cancel run' : 'Delete'}
                 </button>
               </div>
             </header>
 
+            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23rem]">
+              <div className="flex min-w-0 flex-col gap-6">
+                <section className="card p-5">
+                  <div className="mb-2.5 flex flex-wrap justify-between gap-2 text-[14px]">
+                    <span className="font-medium">
+                      {run.state === 'QUEUED' ? 'Waiting for a free worker…'
+                        : run.state === 'RUNNING' ? stepLabel(run.step)
+                          : run.state === 'SUCCEEDED' ? 'Finished' : run.state === 'FAILED' ? 'Failed' : 'Cancelled'}
+                    </span>
+                    <span className="figures text-[12px] text-muted">
+                      step {run.state === 'SUCCEEDED' ? run.stepCount : Math.max(run.stepIndex, 0)} of {run.stepCount}
+                    </span>
+                  </div>
+                  <StepMeter run={run} />
+                  {run.error && run.state !== 'SUCCEEDED' && <div className="mt-4"><Callout tone="error">{run.error}</Callout></div>}
+                </section>
 
-            <section className="rounded-[3px] border border-line bg-sheet p-4 sm:p-5">
-              <div className="mb-2 flex flex-wrap justify-between gap-2 text-[14px]">
-                <span className="font-semibold">
-                  {run.state === 'QUEUED' ? 'Waiting for a free worker…'
-                    : run.state === 'RUNNING' ? stepLabel(run.step)
-                      : run.state === 'SUCCEEDED' ? 'Finished' : run.state === 'FAILED' ? 'Failed' : 'Cancelled'}
-                </span>
-                <span className="figures text-[12.5px] text-muted">
-                  step {run.state === 'SUCCEEDED' ? run.stepCount : Math.max(run.stepIndex, 0)} of {run.stepCount}
-                </span>
+                {outputs.length > 0 && (
+                  <section className="flex flex-col gap-2">
+                    <h2 className="text-[15px] font-semibold">Dataset</h2>
+                    <div className="flex flex-wrap gap-2">
+                      {outputs.map(f => (
+                        <button key={f.path} type="button" className="btn btn-primary h-10" onClick={() => download(f.path)}>
+                          <IconDownload className="h-4 w-4" aria-hidden />
+                          <span className="figures text-[13px]">{f.path.replace('output/', '')}</span>
+                          <span className="figures text-[12px] font-normal opacity-75">{formatBytes(f.bytes)}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                )}
+
+                {others.length > 0 && (
+                  <section className="overflow-hidden rounded-lg border border-line">
+                    <h2 className="border-b border-line bg-subtle px-4 py-2 text-[13px] font-semibold">Run files</h2>
+                    <ul className="divide-y divide-line">
+                      {others.map(f => (
+                        <li key={f.path} className="flex items-center justify-between gap-3 px-4 py-2">
+                          <button type="button" onClick={() => download(f.path)}
+                            className="figures flex min-w-0 items-center gap-2 text-left text-[12.5px] text-benign hover:underline">
+                            <IconFile className="h-3.5 w-3.5 shrink-0" aria-hidden /> <span className="truncate">{f.path}</span>
+                          </button>
+                          <span className="figures shrink-0 text-[12px] text-muted">{formatBytes(f.bytes)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="border-t border-line px-4 py-2.5 text-[12.5px] text-muted">
+                      <code>manifest.json</code> records the seed, the git commit of the backend and a SHA-256 for each file;{' '}
+                      <code>spec.json</code> is the exact configuration, enough to regenerate this dataset (Import it in New run).
+                    </p>
+                  </section>
+                )}
+
+                <section className="flex flex-col gap-2">
+                  <h2 className="text-[15px] font-semibold">Log</h2>
+                  <pre ref={logRef}
+                    className="max-h-96 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-line bg-subtle p-4 text-[12px] leading-relaxed text-ink-2">
+                    {detail?.logTail || 'No output yet.'}
+                  </pre>
+                </section>
               </div>
-              <StepMeter run={run} />
-              {run.error && run.state !== 'SUCCEEDED' && <div className="mt-4"><Callout tone="error">{run.error}</Callout></div>}
-            </section>
 
-            {planned && (
-              <section aria-label="Planned segments" className="grid gap-6 rounded-[3px] border border-line bg-sheet p-4 sm:p-5 lg:grid-cols-2">
-                <SegmentLanes draft={planned} />
-                <SegmentTable draft={planned} />
-              </section>
-            )}
-
-            {outputs.length > 0 && (
-              <section className="flex flex-col gap-2">
-                <h2 className="text-[15px] font-semibold">Dataset</h2>
-                <div className="flex flex-wrap gap-2">
-                  {outputs.map(f => (
-                    <button key={f.path} type="button" className="btn btn-primary min-h-10" onClick={() => download(f.path)}>
-                      <IconDownload className="h-4 w-4" aria-hidden />
-                      <span className="figures text-[13px]">{f.path.replace('output/', '')}</span>
-                      <span className="figures text-[12px] font-normal opacity-80">{formatBytes(f.bytes)}</span>
-                    </button>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {others.length > 0 && (
-              <section className="rounded-[3px] border border-line bg-sheet">
-                <h2 className="border-b border-line px-4 py-2.5 text-[15px] font-semibold sm:px-5">Run files</h2>
-                <ul className="divide-y divide-line/70">
-                  {others.map(f => (
-                    <li key={f.path} className="flex items-center justify-between gap-3 px-4 py-2 sm:px-5">
-                      <button type="button" onClick={() => download(f.path)}
-                        className="figures flex min-w-0 items-center gap-2 text-left text-[13px] text-benign hover:underline">
-                        <IconFile className="h-3.5 w-3.5 shrink-0" aria-hidden /> <span className="truncate">{f.path}</span>
-                      </button>
-                      <span className="figures shrink-0 text-[12px] text-muted">{formatBytes(f.bytes)}</span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="border-t border-line px-4 py-2.5 text-[12.5px] text-muted sm:px-5">
-                  <code>manifest.json</code> records the seed, the git commit of the backend and a SHA-256 for each file;{' '}
-                  <code>spec.json</code> is the exact configuration, enough to regenerate this dataset.
-                </p>
-              </section>
-            )}
-
-            <section className="flex flex-col gap-2">
-              <h2 className="text-[15px] font-semibold">Log</h2>
-              <pre ref={logRef}
-                className="plate max-h-96 overflow-auto whitespace-pre-wrap break-all p-4 text-[12px] leading-relaxed text-engrave [scrollbar-color:var(--color-laminate-line)_transparent]">
-                {detail?.logTail || 'No output yet.'}
-              </pre>
-            </section>
+              {planned && (
+                <aside aria-label="Planned content" className="card flex flex-col gap-6 p-5">
+                  <h2 className="text-[14px] font-semibold">Planned content</h2>
+                  <section aria-label="Class balance"><PlanHeading>Class balance</PlanHeading><BalanceBar draft={planned} /></section>
+                  <section aria-label="Topology"><PlanHeading>Topology</PlanHeading><Topology draft={planned} catalog={catalog} /></section>
+                  <section aria-label="Rows per IED">
+                    <PlanHeading note="in segment order">Rows per IED</PlanHeading>
+                    <SegmentLanes draft={planned} />
+                    <LaneLegend shared={planned.benign.eventSchedule === 'shared'} />
+                  </section>
+                  <SegmentTable draft={planned} />
+                </aside>
+              )}
+            </div>
           </>
         )}
       </main>

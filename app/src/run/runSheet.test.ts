@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addIed, draftFromCatalog, newAttack } from './runDraft';
-import { attackCode, planRun } from './runSheet';
+import { attackCode, classBalance, planRun } from './runSheet';
 import type { CatalogAttack } from '../types/run';
 
 const replay: CatalogAttack = {
@@ -43,5 +43,22 @@ describe('planRun', () => {
   it('codes attacks by their uc', () => {
     expect(attackCode('uc11_programmable', 'programmable')).toBe('uc11');
     expect(attackCode('custom', 'masquerade')).toBe('masquerade');
+  });
+});
+
+describe('classBalance', () => {
+  it('counts benign and attack rows and lists the class labels', () => {
+    const base = draftFromCatalog(null);
+    const draft = {
+      ...base,
+      datasetStructure: { ...base.datasetStructure, messagesPerSegment: 100, benignMessagesPerSegment: 300 },
+      attacks: [
+        { key: 'a', templateId: 'uc01_random_replay', config: { attackType: 'random_replay' }, targets: [] },
+        { key: 'b', templateId: 'uc08_grayhole', config: { attackType: 'grayhole' }, targets: [] },
+      ],
+    };
+    expect(classBalance(draft)).toEqual({ benign: 300, attack: 200, classes: ['normal', 'random_replay', 'grayhole'] });
+    const binary = { ...draft, datasetStructure: { ...draft.datasetStructure, binaryClassification: true } };
+    expect(classBalance(binary).classes).toEqual(['normal', 'attack']);
   });
 });

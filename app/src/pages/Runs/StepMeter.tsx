@@ -12,9 +12,9 @@ export default function StepMeter({ run, className = '' }: { run: RunStatus; cla
         const current = run.state === 'RUNNING' && i === done;
         const failed = run.state === 'FAILED' && i === done;
         return (
-          <span key={i} className={`h-2 flex-1 rounded-[1px] ${
-            i < done ? (finished ? 'bg-ok' : 'bg-laminate')
-              : current ? 'pulse-dot bg-laminate'
+          <span key={i} className={`h-1.5 flex-1 rounded-full ${
+            i < done ? (finished ? 'bg-ok' : 'bg-ink')
+              : current ? 'pulse-dot bg-ink'
                 : failed ? 'bg-attack'
                   : 'bg-line'}`} />
         );
