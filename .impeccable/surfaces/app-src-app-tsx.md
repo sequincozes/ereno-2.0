@@ -1,28 +1,28 @@
 ---
-version: 1
+version: 2
 slug: "app-src-app-tsx"
 primary_target: "app/src/App.tsx"
-related_targets: []
+related_targets: ["app/src/pages/Editor/EditorPage.tsx", "app/src/pages/Runs/RunDetailPage.tsx", "app/src/content/help.ts"]
 ---
 
-# ERENO UI — run wizard and runs
+# ERENO UI — run editor and runs
 
-Scope: the whole `app/` UI (wizard steps IED Config, GOOSE Flow, Benign Traffic, Attacks, Generate; Runs list and run page; login). Mode: Operate.
+Scope: the whole `app/` UI: the run editor (`/new`, sections IEDs, GOOSE stream, Benign traffic, Attacks, Output, plus the run plan), the Runs list, a run page and the login. Mode: Operate.
 
-Audience and job: IEC 61850 researchers (the ERENO group and external groups) configure IEDs, GOOSE flow, benign traffic and attack segments, then generate a reproducible CSV/ARFF dataset and follow the run.
+Audience and job: IEC 61850 researchers, mainly external groups who download ERENO and must generate a dataset without help; secondarily screenshots for papers and talks. They configure IEDs, GOOSE streams, benign traffic and attack segments, check the plan, generate a reproducible CSV/ARFF dataset and follow the run.
 
-Constraints: English UI copy; presentation only, `run/runDraft.ts`, the draft context, validation paths and the API stay as they are; standard web controls.
+Constraints: English UI copy; presentation only, so `run/runDraft.ts`, the draft context, validation paths and the API spec stay as they are; standard web controls; desktop first (below 1024 px it must not break).
 
 ## Direction contract
 
-THESIS: The ERENO UI owns a substation panel's labelling discipline: every IED and every run segment is an engraved nameplate whose laminate colour states its role. It refuses the generic white-card SaaS wizard with a blue accent and a top stepper.
+THESIS: A research instrument that reads like a lab notebook: a white working surface where the run specification is written top to bottom and what it will produce is always visible beside it. It refuses themed decoration (the previous panel-nameplate look), accent colours and wizards that force an order.
 
-OWN-WORLD: RAL 7035 panel grey ground, laminate black rail and plates with engraved off-white caps (Barlow Condensed, tracked), Barlow for UI text, JetBrains Mono for identifiers and figures. Roles: laminate blue = benign / primary action, signal red = attack, yellow = warning, green = finished, grey = queued or running. One error mark everywhere: a red pip plus a red hairline outline on the element that owns the problem. Hairline grey borders, 2–4 px radii, no shadows beyond a plate's inset bevel.
+OWN-WORLD: White ground, hairline dividers, almost no fills; IBM Plex Sans in sentence case, IBM Plex Mono with tabular figures for identifiers and counts. Ink for every interface action and selection; colour only for data: benign blue, attack red (also errors), amber for a fault event. 6–10 px radii, no shadows except the presets popover.
 
-STORY: The researcher sees at once which IEDs exist, what each one publishes and which segments the dataset will hold; every edit redraws the run sheet; problems show on the plate and step that own them; generating leads to a run page that reads the same plates.
+STORY: The researcher scrolls one page in the order the dataset is built, reads in place what each value changes, sees the topology, lanes and class balance redraw on each edit, fixes the issues the plan lists, and generates. The run page shows the same plan beside the progress, downloads, files and log.
 
-FIRST VIEWPORT: Left 232 px black rail: ERENO 2.0 plate, five numbered steps and Runs (presets live in Generate, only when sign-in is on). Centre: step title, IED tabs, the selected IED's nameplate (name, APPID, destination MAC), fields grouped Identity / Timing / Counters, Next as the blue primary bottom-right. Right run sheet (360 px, 400 px from 2xl so the work area keeps three fields per row): run name, open errors first because they block generation, then seed, format, IED count, one lane per IED of benign and attack plates, a right-aligned tabular segment list summing to the message total. The footer with Next stays pinned to the bottom of the viewport.
+FIRST VIEWPORT: 56 px top bar (ERENO 2.0, New run, Runs; Import, Export spec, issue count, Generate dataset in ink). Left index (13 rem): five numbered sections with summaries and issue dots. Centre: "01 IEDs" with its helper, the IED table (APPID, destination MAC, role or goID) and the selected IED's identity fields with helpers. Right plan (23 rem): run name and seed line, three stats, class balance, station-bus topology, rows per IED, segment table, issues.
 
-FORM: Panel Nameplates, position 3 of my ordered list (engraved relay-panel labels). seed:4163eb5d71cf5522. Raises: segment lengths in tabular figures visibly add to the total (j-card); one expression per state: selected, pending, disabled, error (acetate manual); one stable code per artifact used as its handle (catalog sleeve); every edit redraws the run sheet with the changed value read out (variable specimen).
+FORM: Lab notebook (direction A of the three mockups, with B's white cards for attacks). Chosen with the user through a grilling session on 2026-12-06.
 
-FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+FINISH: Helpers are written from the core's code (`content/help.ts`), with parameters the generator ignores marked as such; DESIGN.md and design.json describe the shipped system.

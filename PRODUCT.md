@@ -22,8 +22,8 @@ A dataset generator built around reproducibility: same spec and seed give a byte
 ## Operating Context
 
 - Runs locally (`./dev.ps1`, local mode without login) or through Docker Compose (nginx in front of the Java API).
-- Flow: IED Config → GOOSE Flow → Benign Traffic → Attacks → Generate, then the Runs list and a run page that follows the child-JVM steps and offers the output files.
-- Drafts are kept in localStorage; presets can be saved and reloaded.
+- Flow: one editor page (`/new`) with five sections (IEDs, GOOSE stream, Benign traffic, Attacks, Output) beside a live run plan; Generate leads to a run page that follows the child-JVM steps and offers the output files. The Runs list keeps every run.
+- Drafts are kept in localStorage; the exact run spec can be exported and imported as JSON (also a past run's `spec.json`); presets live in Firebase when sign-in is on.
 - Outputs feed Weka / ML pipelines and papers, so technical identifiers (gocbRef, datSet, goID, MACs, APPID, seeds) must be exact and easy to read and copy.
 
 ## Capabilities and Constraints
@@ -31,7 +31,9 @@ A dataset generator built around reproducibility: same spec and seed give a byte
 - Up to 16 IEDs per run; each attack targets one or more IEDs; per-field validation comes from the API (`RunSpecValidator`) and is shown inline.
 - Run logic lives in `app/src/run/runDraft.ts` (pure, tested) and `context/runDraftContext.tsx`; a redesign changes presentation, not the spec it sends.
 - Stack: React + Vite + TypeScript + Tailwind, lucide-react icons.
-- Not decided: shared fault schedule across IEDs (multi-IED stage 2); training/evaluation in the UI.
+- A shared substation fault schedule with per-IED reaction roles exists (opt-in); the independent schedule stays the default for byte-identical journal datasets.
+- Every section and field explains itself; the text lives in `app/src/content/help.ts` so the group can edit it without touching components.
+- Not decided: training/evaluation in the UI; protocol-fidelity profile; cross-IED attacks.
 
 ## Brand Commitments
 
@@ -47,5 +49,5 @@ A dataset generator built around reproducibility: same spec and seed give a byte
 
 1. Show what will be generated before it is generated.
 2. Exactness over decoration: identifiers, seeds and labels are read and copied, so they must be legible and unambiguous.
-3. Self-explanatory for a domain expert who has never seen the tool.
+3. Self-explanatory for a domain expert who has never seen the tool: every control says what it changes in the dataset, in place.
 4. Reproducibility is visible: seed, commit and spec are always one glance away.

@@ -5,7 +5,7 @@ ERENO generates synthetic IEC 61850 datasets (GOOSE + Sampled Values) with label
 | Module | What it is | Stack |
 |---|---|---|
 | [`api/`](api/) | The ERENO core (traffic and attack generation, Weka training/evaluation) plus the HTTP API the UI talks to | Java 11, Maven |
-| [`app/`](app/) | ERENO UI: a wizard to configure a dataset, generate it and download it | React 19, Vite, Tailwind |
+| [`app/`](app/) | ERENO UI: a one-page editor to configure a dataset, generate it and download it | React 19, Vite, Tailwind |
 
 The core is forked from [sequincozes/ereno](https://github.com/sequincozes/ereno); all credit for it goes to its authors (see [`api/README.md`](api/README.md)).
 
@@ -120,7 +120,7 @@ The core keeps working from the command line as before, e.g. `java -jar target/E
 
 ```bash
 cd api && mvn test     # core + API, including real small generations (one IED, several IEDs, shared schedule)
-cd app && npm test     # run-spec builder and run sheet (vitest); also: npm run lint, npm run build
+cd app && npm test     # run-spec builder, run plan and issue checks (vitest); also: npm run lint, npm run build
 ```
 
 ## License
